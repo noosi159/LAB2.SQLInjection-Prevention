@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Lab 2: SQL Injection Prevention</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #eeeeee;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background-color: #ffffff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      color: #333333;
+    }
+
+    .info-box, .example-box {
+      background-color: #f0f0f0;
+      border-left: 6px solid #999;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 25px;
+    }
+
+    .info-box p, .example-box pre {
+      margin: 0;
+      color: #333;
+    }
+
+    .search-box {
+      background-color: #f7f7f7;
+      padding: 25px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      margin-bottom: 25px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+
+    .vulnerable {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+
+    .vulnerable:hover {
+      background-color: #f5c6cb;
+    }
+
+    .secure {
+      background-color: #d4edda;
+      color: #155724;
+    }
+
+    .secure:hover {
+      background-color: #c3e6cb;
+    }
+
+    .results {
+      margin-top: 20px;
+      background-color: #e9e9e9;
+      padding: 15px;
+      border-radius: 8px;
+      color: #333;
+    }
+
+    .example-box h3 {
+      margin-top: 0;
+    }
+
+    .example-box pre {
+      background-color: #fff;
+      border: 1px solid #ccc;
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Lab 2: SQL Injection Prevention</h1>
+
+    <div class="info-box">
+      <p>📋 <strong>ข้อมูลตัวอย่างในฐานข้อมูล</strong></p>
+      <p><strong>Users:</strong> A, B, C, admin, test</p>
+      <p><strong>Emails:</strong> A@example.com, B@example.com, C@example.com, admin@example.com, test@example.com</p>
+    </div>
+
+    <div class="search-box">
+      <label for="username">ค้นหาผู้ใช้:</label>
+      <input type="text" id="username" placeholder="พิมพ์ username ที่ต้องการค้นหา">
+      <div class="button-group">
+        <button class="vulnerable" onclick="vulnerableSearch()">❌ไม่มีการป้องกัน/button>
+        <button class="secure" onclick="secureSearch()">✅ มีการป้องกัน</button>
+      </div>
+      <div class="results" id="resultBox">🔍 ผลลัพธ์จะแสดงที่นี่...</div>
+    </div>
+
+    <div class="example-box">
+      <h3>📌 ตัวอย่างการทดสอบ <strong>SQL Injection</strong></h3>
+      <pre>
+1. Basic SQL Injection:
+' OR 1=1 --
+
+2. Union Attack:
+' UNION SELECT * FROM users --
+
+3. Comment Attack:
+'/*
+
+4. Boolean Attack:
+' OR '1'='1
+
+5. Drop Table Attack:
+'; DROP TABLE users; --
+      </pre>
+    </div>
+  </div>
+
+  <script>
+  const users = [
+    { name: "A", email: "A@example.com" },
+    { name: "B", email: "B@example.com" },
+    { name: "C", email: "C@example.com" },
+    { name: "admin", email: "admin@example.com" },
+    { name: "test", email: "test@example.com" }
+  ];
+
+  function vulnerableSearch() {
+    const input = document.getElementById('username').value.trim();
+
+    const payloads = [
+      "' OR 1=1 --",
+      "' OR '1'='1",
+      "'; DROP TABLE users; --",
+      "' UNION SELECT * FROM users --",
+      "'/*"
+    ];
+
+    const lowerInput = input.toLowerCase();
+
+    if (payloads.some(p => lowerInput.includes(p.toLowerCase()))) {
+      // แสดงข้อมูลจำลองทั้งหมด
+      const allData = users.map(u => `👤 ${u.name} (${u.email})`).join("<br>");
+      document.getElementById('resultBox').innerHTML =
+        `<strong>⚠️ พบช่องโหว่! ฐานข้อมูลถูกเปิดเผย:</strong><br><br>${allData}`;
+    } else {
+      const result = users.find(u => u.name.toLowerCase() === input.toLowerCase());
+
+      document.getElementById('resultBox').innerHTML = result
+        ? `🔓 พบผู้ใช้: ${result.name} (${result.email})`
+        : "⚠️ ไม่พบผู้ใช้ หรือเกิดข้อผิดพลาด";
+    }
+  }
+
+  function secureSearch() {
+    const input = document.getElementById('username').value.trim().toLowerCase();
+    const result = users.find(u => u.name.toLowerCase() === input);
+
+    document.getElementById('resultBox').innerHTML = result
+      ? `🔐 พบผู้ใช้: ${result.name} (${result.email})`
+      : "✅ ไม่พบผู้ใช้";
+  }
+</script>
+</body>
+</html>
